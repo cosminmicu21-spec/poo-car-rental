@@ -1,9 +1,42 @@
-Titlu: Car Rental
-Descriere: Aplicația este un sistem de gestiune pentru o agenție de închirieri auto.
-Programul încarcă datele inițiale despre mașini și clienți din fișiere text (data/vehicule.txt și data/clienti.txt)
-și pune la dispoziție un meniu interactiv în consolă prin care utilizatorul poate verifica flota disponibilă,
-calcula oferte personalizate, închiria sau returna mașini, aplica coduri promoționale, efectua revizii tehnice
-și urmări situația financiară a agenției.
+# AutoRent
+
+AutoRent este o aplicație de consolă pentru gestionarea unei agenții de închirieri auto. Programul ține evidența mașinilor din parc, a clienților
+și a contractelor de închiriere, ocupându-se de calcule precum tarifele, reducerile, garanțiile sau penalizările.
+
+## Cum se folosește
+
+Compilarea proiectului se face astfel:
+
+```bash
+./build/oop_main < tastatura.txt
+```
+
+La pornire, aplicația încarcă automat lista de mașini din `data/vehicule.txt` și clienții din `data/clienti.txt`, după care citește comenzile din 
+`tastatura.txt`.Dacă vrei să testezi aplicația interactiv, poți rula executabilul fără `< tastatura.txt` și să alegi opțiunile direct din meniu
+(`0` pentru ieșire).
+
+După ce introduci numele agenției și capitalul inițial, intri în meniul principal de unde poți administra întreaga activitate. 
+Poți vedea ce mașini sunt libere, le poți filtra în funcție de un buget zilnic sau poți cere o estimare de preț înainte de închiriere, care ia în calcul
+durata, reducerea de fidelitate a clientului, garanția și costul estimat pentru carburant.
+
+Când închiriezi o mașină, se generează un contract activ și suma de bază intră în bugetul agenției. Pe contractele active se pot aplica coduri
+promoționale (`WEEKEND10` sau `FIDEL15`), iar la returnarea mașinii programul verifică kilometrii parcurși și nivelul combustibilului pentru a calcula
+eventualele penalizări și a actualiza nota clientului. Mașinile care depășesc limita de kilometri de la ultima revizie sunt trimise automat în service
+și pot fi verificate din meniu.
+
+| Opțiune | Descriere |
+| :--- | :--- |
+| `1` | Afișează mașinile disponibile în momentul respectiv |
+| `2` | Calculează o ofertă detaliată (tarif, garanție, carburant) pentru un model |
+| `3` | Închiriază o mașină unui client și creează un contract activ |
+| `4` | Închide un contract la returnarea mașinii și calculează penalizările |
+| `5` | Verifică mașinile care au nevoie de revizie și face mentenanța |
+| `6` | Afișează contractele active, istoricul lor și situația financiară a agenției |
+| `7` | Caută mașini disponibile sub un anumit buget și afișează statisticile flotei |
+| `8` | Aplică un cod promoțional pe un contract aflat în derulare |
+| `0` | Închide programul și afișează rezumatul final |
+
+Codul promoțional `FIDEL15` funcționează doar pentru clienții care au media calificativelor cel puțin `8.5`.
 
 ### Folosiți template-ul corespunzător grupei voastre!
 
