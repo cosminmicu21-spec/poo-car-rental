@@ -1,6 +1,10 @@
 #include <iostream>
+#include <memory>
 #include <vector>
 #include "vehicul.hpp"
+#include "autoturism.hpp"
+#include "autoutilitara.hpp"
+#include "vehicul_electric.hpp"
 #include "client.hpp"
 #include "contract.hpp"
 #include "agentie.hpp"
@@ -135,17 +139,28 @@ int main() {
     c_copie.set_ani_permis(c_copie.get_ani_permis());
     c_copie.afiseaza_profil_detaliat();
 
-    vehicul v_nou("dacia", "sandero", 2021, 50000, 150.0, 6.0);
+    autoturism v_nou("dacia", "sandero", 2021, 50000, 150.0, 6.0, 5, false);
     v_nou.set_tarif_pe_zi(160.0);
     v_nou.set_consum_mediu(6.2);
     v_nou.afiseaza_fisa_tehnica();
-    std::cout << "Eligibil drum lung (800 km): " << (v_nou.este_eligibil_drum_lung(800) ? "da" : "nu")
+    std::cout << "Locuri: " << v_nou.get_nr_locuri()
+              << " | Automata: " << (v_nou.are_cutie_automata() ? "da" : "nu")
+              << " | Eligibil drum lung (800 km): " << (v_nou.este_eligibil_drum_lung(800) ? "da" : "nu")
               << " | CASCO/zi: " << v_nou.calculeaza_cost_asigurare_casco(c_copie.get_ani_permis()) << " ron\n";
     std::cout << "Eligibil vehicul premium: "
               << (c_copie.poate_inchiria_vehicul_premium(v_nou.calculeaza_valoare_estimata_piata()) ? "da" : "nu") << "\n";
     sediu.adauga_vehicul_in_parc(v_nou);
 
-    contract ctr_demo(999, c_copie, v_nou, 2);
+    autoutilitara duba_noua("renault", "master", 2022, 65000, 270.0, 9.0, 1400, 12.0);
+    std::cout << "Utilitara: " << duba_noua.get_sarcina_utila_kg() << " kg, " << duba_noua.get_volum_marfa_mc() << " mc\n";
+    sediu.adauga_vehicul_in_parc(duba_noua);
+
+    vehicul_electric ev_nou("hyundai", "kona", 2023, 22000, 240.0, 15.0, 64, 480);
+    std::cout << "Electric: " << ev_nou.get_capacitate_baterie_kwh() << " kWh, " << ev_nou.get_autonomie_km() << " km\n";
+    sediu.adauga_vehicul_in_parc(ev_nou);
+
+    std::shared_ptr<vehicul> ptr_demo = v_nou.clone();
+    contract ctr_demo(999, c_copie, ptr_demo, 2);
     ctr_demo.adauga_penalizare(15.0);
     std::cout << "Simulare intarziere 2 zile: " << ctr_demo.simuleaza_cost_intarziere(2) << " ron\n";
 
@@ -161,7 +176,7 @@ int main() {
               << ", stare: " << v_nou.get_stare() << ")\n";
     std::cout << "Contract demo #" << ctr_demo.get_id_contract()
               << " | client: " << ctr_demo.get_client().get_nume()
-              << " | vehicul: " << ctr_demo.get_vehicul().get_marca()
+              << " | vehicul: " << ctr_demo.get_vehicul()->get_marca()
               << " | zile: " << ctr_demo.get_nr_zile()
               << " | km: " << ctr_demo.get_km_la_predare() << "-" << ctr_demo.get_km_la_restituire()
               << " | garantie: " << ctr_demo.get_garantie_blocata()

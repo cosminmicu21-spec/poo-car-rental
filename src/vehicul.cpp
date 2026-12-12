@@ -34,6 +34,19 @@ void vehicul::actualizeaza_necesitate_service() {
     }
 }
 
+void vehicul::afisare(std::ostream& os) const {
+    os << marca << " " << model << " (" << an_fabricatie << ") | "
+       << kilometraj << " km | tarif: " << tarif_pe_zi << " ron/zi | stare: ";
+    if (stare == 0) {
+        os << "disponibil";
+    } else if (stare == 1) {
+        os << "inchiriat";
+    } else {
+        os << "necesita service";
+    }
+    os << " (km pana la revizie: " << calculeaza_km_pana_la_revizie() << ")";
+}
+
 vehicul::vehicul()
     : marca("necunoscuta"),
       model("standard"),
@@ -268,24 +281,6 @@ void vehicul::afiseaza_fisa_tehnica() const {
               << " | Valoare piata: " << calculeaza_valoare_estimata_piata() << " ron\n";
 }
 std::ostream& operator<<(std::ostream& os, const vehicul& v) {
-    os << v.marca << " " << v.model << " (" << v.an_fabricatie << ") | "
-       << v.kilometraj << " km | tarif: " << v.tarif_pe_zi << " ron/zi | stare: ";
-    if (v.stare == 0) {
-        os << "disponibil";
-    } else if (v.stare == 1) {
-        os << "inchiriat";
-    } else {
-        os << "necesita service";
-    }
-    os << " (km pana la revizie: " << v.calculeaza_km_pana_la_revizie() << ")";
+    v.afisare(os);
     return os;
-}
-
-std::istream& operator>>(std::istream& is, vehicul& v) {
-    is >> v.marca >> v.model >> v.an_fabricatie >> v.kilometraj >> v.tarif_pe_zi >> v.consum_mediu;
-    v.km_ultima_revizie = (v.kilometraj / 10000) * 10000;
-    v.stare = 0;
-    v.valideaza_date();
-    v.actualizeaza_necesitate_service();
-    return is;
 }

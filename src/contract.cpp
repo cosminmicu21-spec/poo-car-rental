@@ -1,16 +1,24 @@
 #include "contract.hpp"
 
 void contract::calculeaza_tarif_initial() {
-    double tarif_zilnic = vehicul_inchiriat.calculeaza_tarif_adaptat(nr_zile);
+    if (vehicul_inchiriat == nullptr) {
+        cost_baza = 0.0;
+        garantie_blocata = 0.0;
+        return;
+    }
+    double tarif_zilnic = vehicul_inchiriat->calculeaza_tarif_adaptat(nr_zile);
     double reducere_client = client_inchiriere.calculeaza_procent_reducere();
     cost_baza = tarif_zilnic * (1.0 - (reducere_client / 100.0));
     garantie_blocata = calculeaza_garantie_recomandata();
 }
 
 double contract::calculeaza_garantie_recomandata() const {
-    double garantie = 500.0;
+    if (vehicul_inchiriat == nullptr) {
+        return 500.0;
+    }
+    double garantie = vehicul_inchiriat->calculeaza_garantie_specifica();
     garantie = garantie * client_inchiriere.calculeaza_coeficient_risc();
-    if (vehicul_inchiriat.get_an_fabricatie() >= 2022) {
+    if (vehicul_inchiriat->get_an_fabricatie() >= 2022) {
         garantie += 350.0;
     }
     return garantie;
@@ -19,7 +27,7 @@ double contract::calculeaza_garantie_recomandata() const {
 contract::contract()
     : id_contract(0),
       client_inchiriere(),
-      vehicul_inchiriat(),
+      vehicul_inchiriat(nullptr),
       nr_zile(1),
       km_la_predare(0),
       km_la_restituire(0),
@@ -29,13 +37,14 @@ contract::contract()
       activ(false) {
 }
 
-contract::contract(int id_contract, const client& client_inchiriere, const vehicul& vehicul_inchiriat, int nr_zile)
+contract::contract(int id_contract, const client& client_inchiriere,
+                   const std::shared_ptr<vehicul>& vehicul_ptr, int nr_zile)
     : id_contract(id_contract),
       client_inchiriere(client_inchiriere),
-      vehicul_inchiriat(vehicul_inchiriat),
+      vehicul_inchiriat(vehicul_ptr != nullptr ? vehicul_ptr->clone() : nullptr),
       nr_zile((nr_zile > 0) ? nr_zile : 1),
-      km_la_predare(vehicul_inchiriat.get_kilometraj()),
-      km_la_restituire(vehicul_inchiriat.get_kilometraj()),
+      km_la_predare(vehicul_ptr != nullptr ? vehicul_ptr->get_kilometraj() : 0),
+      km_la_restituire(vehicul_ptr != nullptr ? vehicul_ptr->get_kilometraj() : 0),
       cost_baza(0.0),
       penalizari(0.0),
       garantie_blocata(0.0),
@@ -51,7 +60,7 @@ const client& contract::get_client() const {
     return client_inchiriere;
 }
 
-const vehicul& contract::get_vehicul() const {
+std::shared_ptr<vehicul> contract::get_vehicul() const {
     return vehicul_inchiriat;
 }
 
@@ -101,8 +110,10 @@ double contract::proceseaza_restituire(int km_efectuati, double combustibil_lips
     }
 
     int km_rulati_efectiv = km_la_restituire - km_la_predare;
-    vehicul_inchiriat.adauga_kilometri_parcursi(km_rulati_efectiv);
-    vehicul_inchiriat.elibereaza_vehicul();
+    if (vehicul_inchiriat != nullptr) {
+        vehicul_inchiriat->adauga_kilometri_parcursi(km_rulati_efectiv);
+        vehicul_inchiriat->elibereaza_vehicul();
+    }
 
     int limita_km_admis = nr_zile * 250;
     if (km_rulati_efectiv > limita_km_admis) {
@@ -149,9 +160,13 @@ double contract::simuleaza_cost_intarziere(int zile_intarziere) const {
 std::string contract::genereaza_rezumat_scurt() const {
     std::string status = activ ? "ACTIV" : "INCHIS";
     int km_parcursi = km_la_restituire - km_la_predare;
+    std::string info_masina = "necunoscut";
+    if (vehicul_inchiriat != nullptr) {
+        info_masina = vehicul_inchiriat->get_marca() + " " + vehicul_inchiriat->get_model();
+    }
     std::string rezumat = "Contract #" + std::to_string(id_contract) + " [" + status + "] - "
                         + client_inchiriere.get_nume() + " | "
-                        + vehicul_inchiriat.get_marca() + " " + vehicul_inchiriat.get_model()
+                        + info_masina
                         + " | km rulati: " + std::to_string(km_parcursi);
     return rezumat;
 }
@@ -159,7 +174,9 @@ std::string contract::genereaza_rezumat_scurt() const {
 std::ostream& operator<<(std::ostream& os, const contract& c) {
     os << "=== contract #" << c.id_contract << " | stare: " << (c.activ ? "activ" : "finalizat") << " ===\n";
     os << "date client: " << c.client_inchiriere << "\n";
-    os << "date vehicul: " << c.vehicul_inchiriat << "\n";
+    if (c.vehicul_inchiriat != nullptr) {
+        os << "date vehicul: " << *c.vehicul_inchiriat << "\n";
+    }
     os << "durata: " << c.nr_zile << " zile | cost baza: " << c.cost_baza 
        << " ron | penalizari: " << c.penalizari 
        << " ron | total de plata: " << c.calculeaza_cost_total_final() << " ron";

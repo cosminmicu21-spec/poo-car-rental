@@ -1,6 +1,9 @@
-dacia logan 2021 48500 130.0 6.2
-volkswagen golf 2020 89200 210.0 5.8
-ford focus 2019 114000 185.0 6.5
-skoda octavia 2022 29400 250.0 5.4
-renault clio 2018 142000 140.0 6.0
-toyota corolla 2023 12000 290.0 4.9
+autoturism dacia logan 2021 48500 130.0 6.2 5 0
+autoturism volkswagen golf 2020 89200 210.0 5.8 5 1
+autoturism ford focus 2019 114000 185.0 6.5 5 0
+autoturism skoda octavia 2022 29400 250.0 5.4 5 1
+autoturism renault clio 2018 142000 140.0 6.0 5 0
+autoturism toyota corolla 2023 12000 290.0 4.9 5 1
+autoutilitara ford transit 2020 95000 260.0 8.8 1250 11.0
+electric dacia spring 2023 18000 160.0 14.5 27 230
+electric tesla model3 2023 12000 320.0 16.0 60 450

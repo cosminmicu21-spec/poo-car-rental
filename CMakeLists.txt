@@ -75,6 +75,9 @@ target_sources(${MAIN_LIBRARY_NAME}
         src/client.cpp
         src/contract.cpp
         src/agentie.cpp
+        src/autoturism.cpp
+        src/autoutilitara.cpp
+        src/vehicul_electric.cpp
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )

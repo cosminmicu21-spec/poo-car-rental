@@ -2,6 +2,7 @@
 #define agentie_hpp
 
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 #include "vehicul.hpp"
@@ -12,7 +13,7 @@ class agentie {
 private:
     std::string denumire;
     double capital_financiar;
-    std::vector<vehicul> parc_auto;
+    std::vector<std::shared_ptr<vehicul>> parc_auto;
     std::vector<contract> contracte_active;
     std::vector<contract> istoric_contracte;
 

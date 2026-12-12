@@ -2,6 +2,7 @@
 #define vehicul_hpp
 
 #include <iostream>
+#include <memory>
 #include <string>
 
 class vehicul {
@@ -17,11 +18,20 @@ private:
 
     void valideaza_date();
     void actualizeaza_necesitate_service();
+protected:
+    virtual void afisare(std::ostream& os) const;
 
 public:
     vehicul();
     vehicul(const std::string& marca, const std::string& model, int an_fabricatie,
             int kilometraj, double tarif_pe_zi, double consum_mediu);
+            vehicul(const vehicul&) = default;
+    vehicul& operator=(const vehicul&) = default;
+    virtual ~vehicul() = default;
+
+    virtual std::shared_ptr<vehicul> clone() const = 0;
+    virtual double calculeaza_garantie_specifica() const = 0;
+    virtual double estimeaza_cost_carburant(int distanta_km, double pret_unitate) const = 0;
 
     const std::string& get_marca() const;
     const std::string& get_model() const;
@@ -42,18 +52,16 @@ public:
     bool marcheaza_inchiriat();
     void elibereaza_vehicul();
     void adauga_kilometri_parcursi(int km_noi);
-    double efectueaza_revizie_tehnica();
+    virtual double efectueaza_revizie_tehnica();
 
     double calculeaza_indice_uzura() const;
-    double estimeaza_cost_carburant(int distanta_km, double pret_litru) const;
-    double calculeaza_tarif_adaptat(int nr_zile) const;
+    virtual double calculeaza_tarif_adaptat(int nr_zile) const;
     double calculeaza_valoare_estimata_piata() const;
     double calculeaza_cost_asigurare_casco(int ani_experienta_sofer) const;
     bool este_eligibil_drum_lung(int distanta_km) const;
     void afiseaza_fisa_tehnica() const;
 
     friend std::ostream& operator<<(std::ostream& os, const vehicul& v);
-    friend std::istream& operator>>(std::istream& is, vehicul& v);
 };
 
 #endif

@@ -1,9 +1,12 @@
 #include "agentie.hpp"
+#include "autoturism.hpp"
+#include "autoutilitara.hpp"
+#include "vehicul_electric.hpp"
 #include <fstream>
 
 int agentie::cauta_index_vehicul_dupa_model(const std::string& model) const {
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].get_model() == model && parc_auto[i].este_disponibil()) {
+        if (parc_auto[i]->get_model() == model && parc_auto[i]->este_disponibil()) {
             return static_cast<int>(i);
         }
     }
@@ -50,7 +53,7 @@ int agentie::get_nr_istoric_contracte() const {
 }
 
 void agentie::adauga_vehicul_in_parc(const vehicul& v) {
-    parc_auto.push_back(v);
+    parc_auto.push_back(v.clone());
 }
 
 bool agentie::incarca_flota_din_fisier(const std::string& cale_fisier) {
@@ -58,10 +61,40 @@ bool agentie::incarca_flota_din_fisier(const std::string& cale_fisier) {
     if (!fisier.is_open()) {
         return false;
     }
-    vehicul v;
-    while (fisier >> v) {
-        parc_auto.push_back(v);
+
+    std::string tip;
+    std::string marca;
+    std::string model;
+    int an = 2020;
+    int km = 0;
+    double tarif = 100.0;
+    double consum = 6.0;
+
+    while (fisier >> tip >> marca >> model >> an >> km >> tarif >> consum) {
+        if (tip == "autoturism") {
+            int locuri = 5;
+            int automata = 0;
+            if (fisier >> locuri >> automata) {
+                parc_auto.push_back(std::make_shared<autoturism>(
+                    marca, model, an, km, tarif, consum, locuri, automata != 0));
+            }
+        } else if (tip == "autoutilitara") {
+            int sarcina = 1000;
+            double volum = 8.0;
+            if (fisier >> sarcina >> volum) {
+                parc_auto.push_back(std::make_shared<autoutilitara>(
+                    marca, model, an, km, tarif, consum, sarcina, volum));
+            }
+        } else if (tip == "electric") {
+            int baterie = 50;
+            int autonomie = 350;
+            if (fisier >> baterie >> autonomie) {
+                parc_auto.push_back(std::make_shared<vehicul_electric>(
+                    marca, model, an, km, tarif, consum, baterie, autonomie));
+            }
+        }
     }
+
     fisier.close();
     return true;
 }
@@ -89,11 +122,12 @@ bool agentie::incheie_contract(const client& client_curent, const std::string& m
         return false;
     }
 
-    if (!parc_auto[static_cast<size_t>(index_masina)].marcheaza_inchiriat()) {
+    size_t pos = static_cast<size_t>(index_masina);
+    if (!parc_auto[pos]->marcheaza_inchiriat()) {
         return false;
     }
 
-    contract nou_contract(id_nou, client_curent, parc_auto[static_cast<size_t>(index_masina)], zile);
+    contract nou_contract(id_nou, client_curent, parc_auto[pos], zile);
     contracte_active.push_back(nou_contract);
     capital_financiar += nou_contract.get_cost_baza();
     return true;
@@ -108,10 +142,12 @@ bool agentie::finalizeaza_contract(int id_contract, int km_la_final, double comb
     contract contract_finalizat = contracte_active[static_cast<size_t>(index)];
     double suma_incasata = contract_finalizat.proceseaza_restituire(km_la_final, combustibil_lipsa, nota_client);
 
-    for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].get_model() == contract_finalizat.get_vehicul().get_model()) {
-            parc_auto[i] = contract_finalizat.get_vehicul();
-            break;
+    if (contract_finalizat.get_vehicul() != nullptr) {
+        for (size_t i = 0; i < parc_auto.size(); ++i) {
+            if (parc_auto[i]->get_model() == contract_finalizat.get_vehicul()->get_model()) {
+                parc_auto[i] = contract_finalizat.get_vehicul()->clone();
+                break;
+            }
         }
     }
 
@@ -128,8 +164,8 @@ bool agentie::finalizeaza_contract(int id_contract, int km_la_final, double comb
 double agentie::efectueaza_mentenanta_generala() {
     double cost_total_reparatii = 0.0;
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].necesita_revizie()) {
-            double cost = parc_auto[i].efectueaza_revizie_tehnica();
+        if (parc_auto[i]->necesita_revizie()) {
+            double cost = parc_auto[i]->efectueaza_revizie_tehnica();
             cost_total_reparatii += cost;
         }
     }
@@ -141,8 +177,8 @@ void agentie::afiseaza_vehicule_disponibile() const {
     std::cout << "\n--- vehicule disponibile la " << denumire << " ---\n";
     int gasite = 0;
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].este_disponibil()) {
-            std::cout << "[" << i + 1 << "] " << parc_auto[i] << "\n";
+        if (parc_auto[i]->este_disponibil()) {
+            std::cout << "[" << i + 1 << "] " << *parc_auto[i] << "\n";
             gasite++;
         }
     }
@@ -155,9 +191,9 @@ void agentie::afiseaza_vehicule_in_service() const {
     std::cout << "\n--- flota aflata in mentenanta/service ---\n";
     int gasite = 0;
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].necesita_revizie()) {
-            std::cout << "[" << i + 1 << "] " << parc_auto[i] 
-                      << " (indice uzura: " << parc_auto[i].calculeaza_indice_uzura() << "%)\n";
+        if (parc_auto[i]->necesita_revizie()) {
+            std::cout << "[" << i + 1 << "] " << *parc_auto[i]
+                      << " (indice uzura: " << parc_auto[i]->calculeaza_indice_uzura() << "%)\n";
             gasite++;
         }
     }
@@ -184,25 +220,25 @@ void agentie::afiseaza_detalii_oferta(const client& client_curent, const std::st
         return;
     }
 
-    const vehicul& v = parc_auto[static_cast<size_t>(idx)];
-    double tarif_adaptat = v.calculeaza_tarif_adaptat(zile);
+    std::shared_ptr<vehicul> v = parc_auto[static_cast<size_t>(idx)];
+    double tarif_adaptat = v->calculeaza_tarif_adaptat(zile);
     double reducere = client_curent.calculeaza_procent_reducere();
     double cost_inchiriere = tarif_adaptat * (1.0 - (reducere / 100.0));
-    double cost_carburant = v.estimeaza_cost_carburant(distanta_km, pret_litru);
+    double cost_carburant = v->estimeaza_cost_carburant(distanta_km, pret_litru);
 
     contract previzualizare(0, client_curent, v, zile);
 
-    std::cout << "\n=== DETALII OFERTA PENTRU MODELUL: " << v.get_marca() << " " << v.get_model() << " ===\n";
-    std::cout << "Specificatii: an " << v.get_an_fabricatie()
-              << " | rulaj: " << v.get_kilometraj() << " km"
-              << " | uzura: " << v.calculeaza_indice_uzura() << "%"
-              << " | consum: " << v.get_consum_mediu() << " l/100km\n";
+    std::cout << "\n=== DETALII OFERTA PENTRU MODELUL: " << v->get_marca() << " " << v->get_model() << " ===\n";
+    std::cout << "Specificatii: an " << v->get_an_fabricatie()
+              << " | rulaj: " << v->get_kilometraj() << " km"
+              << " | uzura: " << v->calculeaza_indice_uzura() << "%"
+              << " | consum: " << v->get_consum_mediu() << "\n";
     std::cout << "Client: " << client_curent.get_nume()
               << " | reducere fidelitate: " << reducere << "%\n";
     std::cout << "Cost inchiriere (" << zile << " zile): " << cost_inchiriere << " ron\n";
     std::cout << "Garantie blocata (rambursabila): " << previzualizare.get_garantie_blocata() << " ron\n";
-    std::cout << "Cost carburant estimat (" << distanta_km << " km): " << cost_carburant << " ron\n";
-    std::cout << "Total estimat (inchiriere + carburant): " << (cost_inchiriere + cost_carburant) << " ron\n";
+    std::cout << "Cost energie/carburant estimat (" << distanta_km << " km): " << cost_carburant << " ron\n";
+    std::cout << "Total estimat (inchiriere + energie): " << (cost_inchiriere + cost_carburant) << " ron\n";
 }
 
 void agentie::afiseaza_contracte_active() const {
@@ -220,8 +256,8 @@ void agentie::cauta_vehicule_dupa_buget(double buget_maxim_zi) const {
     std::cout << "\n--- vehicule disponibile sub " << buget_maxim_zi << " ron/zi ---\n";
     int gasite = 0;
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        if (parc_auto[i].este_disponibil() && parc_auto[i].get_tarif_pe_zi() <= buget_maxim_zi) {
-            std::cout << "- " << parc_auto[i] << "\n";
+        if (parc_auto[i]->este_disponibil() && parc_auto[i]->get_tarif_pe_zi() <= buget_maxim_zi) {
+            std::cout << "- " << *parc_auto[i] << "\n";
             gasite++;
         }
     }
@@ -238,11 +274,11 @@ void agentie::afiseaza_raport_statistic_flota() const {
     int in_service = 0;
 
     for (size_t i = 0; i < parc_auto.size(); ++i) {
-        valoare_totala += parc_auto[i].calculeaza_valoare_estimata_piata();
-        suma_uzura += parc_auto[i].calculeaza_indice_uzura();
-        if (parc_auto[i].get_stare() == 0 && !parc_auto[i].necesita_revizie()) {
+        valoare_totala += parc_auto[i]->calculeaza_valoare_estimata_piata();
+        suma_uzura += parc_auto[i]->calculeaza_indice_uzura();
+        if (parc_auto[i]->get_stare() == 0 && !parc_auto[i]->necesita_revizie()) {
             disponibile++;
-        } else if (parc_auto[i].get_stare() == 1) {
+        } else if (parc_auto[i]->get_stare() == 1) {
             inchiriate++;
         } else {
             in_service++;
